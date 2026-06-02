@@ -12,12 +12,6 @@ from redmine_client import (
 )
 
 
-@pytest.fixture
-def async_client():
-    """Erstellt einen Test-Client."""
-    return AsyncRedmineClient("https://redmine.example.com", "test-api-key")
-
-
 class TestAsyncRedmineClient:
     """Tests für grundlegende async Client-Funktionalität."""
 
@@ -146,7 +140,7 @@ class TestAsyncIssues:
 
     @pytest.mark.asyncio
     async def test_update_issue_with_custom_fields(
-        self, async_client: AsyncRedmineClient, httpx_mock: HTTPXMock
+        self, async_client: AsyncRedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """Issue wird mit Custom Fields aktualisiert."""
         httpx_mock.add_response(status_code=204)
@@ -156,20 +150,19 @@ class TestAsyncIssues:
             custom_fields=[{"id": 42, "value": "2026-KW05-KW06"}],
         )
 
-        request = httpx_mock.get_request()
-        assert request is not None
+        request = get_request()
         assert b'"custom_fields"' in request.content
 
     @pytest.mark.asyncio
     async def test_add_issue_note(
-        self, async_client: AsyncRedmineClient, httpx_mock: HTTPXMock
+        self, async_client: AsyncRedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """Kommentar wird zu Issue hinzugefügt."""
         httpx_mock.add_response(status_code=204)
 
         await async_client.add_issue_note(123, "Async Kommentar")
 
-        request = httpx_mock.get_request()
+        request = get_request()
         assert b"Async Kommentar" in request.content
 
 
@@ -241,14 +234,14 @@ class TestAsyncIncludeParameters:
 
     @pytest.mark.asyncio
     async def test_include_list_sends_correct_param(
-        self, async_client: AsyncRedmineClient, httpx_mock: HTTPXMock
+        self, async_client: AsyncRedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """Include-Liste sendet korrekten Query-Parameter."""
         httpx_mock.add_response(json=self._issue_response())
 
         await async_client.get_issue(200, include=["journals", "attachments"])
 
-        request = httpx_mock.get_request()
+        request = get_request()
         url_str = str(request.url)
         assert "journals" in url_str
         assert "attachments" in url_str
@@ -366,7 +359,7 @@ class TestAsyncWiki:
 
     @pytest.mark.asyncio
     async def test_create_or_update_wiki_page(
-        self, async_client: AsyncRedmineClient, httpx_mock: HTTPXMock
+        self, async_client: AsyncRedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """Wiki-Seite wird erstellt/aktualisiert."""
         httpx_mock.add_response(status_code=204)
@@ -375,19 +368,19 @@ class TestAsyncWiki:
             "my-project", "NewPage", "Inhalt", comments="Erstellt"
         )
 
-        request = httpx_mock.get_request()
+        request = get_request()
         assert b'"text"' in request.content
 
     @pytest.mark.asyncio
     async def test_delete_wiki_page(
-        self, async_client: AsyncRedmineClient, httpx_mock: HTTPXMock
+        self, async_client: AsyncRedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """Wiki-Seite wird gelöscht."""
         httpx_mock.add_response(status_code=204)
 
         await async_client.delete_wiki_page("my-project", "OldPage")
 
-        request = httpx_mock.get_request()
+        request = get_request()
         assert request.method == "DELETE"
 
 
@@ -396,7 +389,7 @@ class TestAsyncAttachments:
 
     @pytest.mark.asyncio
     async def test_upload_file_bytes(
-        self, async_client: AsyncRedmineClient, httpx_mock: HTTPXMock
+        self, async_client: AsyncRedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """Datei-Upload mit Bytes gibt Token zurück."""
         httpx_mock.add_response(
@@ -406,7 +399,7 @@ class TestAsyncAttachments:
         token = await async_client.upload_file(b"async content", filename="test.txt")
 
         assert token == "async-upload-token"
-        request = httpx_mock.get_request()
+        request = get_request()
         assert request.headers["Content-Type"] == "application/octet-stream"
 
     @pytest.mark.asyncio
@@ -455,20 +448,20 @@ class TestAsyncAttachments:
 
     @pytest.mark.asyncio
     async def test_delete_attachment(
-        self, async_client: AsyncRedmineClient, httpx_mock: HTTPXMock
+        self, async_client: AsyncRedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """Attachment wird gelöscht."""
         httpx_mock.add_response(status_code=204)
 
         await async_client.delete_attachment(42)
 
-        request = httpx_mock.get_request()
+        request = get_request()
         assert request.method == "DELETE"
         assert "/attachments/42.json" in str(request.url)
 
     @pytest.mark.asyncio
     async def test_create_issue_with_uploads(
-        self, async_client: AsyncRedmineClient, httpx_mock: HTTPXMock
+        self, async_client: AsyncRedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """Issue mit Uploads wird erstellt."""
         httpx_mock.add_response(
@@ -492,5 +485,5 @@ class TestAsyncAttachments:
         )
 
         assert issue.id == 999
-        request = httpx_mock.get_request()
+        request = get_request()
         assert b'"uploads"' in request.content

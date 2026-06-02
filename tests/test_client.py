@@ -13,12 +13,6 @@ from redmine_client import (
 )
 
 
-@pytest.fixture
-def client():
-    """Erstellt einen Test-Client."""
-    return RedmineClient("https://redmine.example.com", "test-api-key")
-
-
 class TestRedmineClient:
     """Tests für grundlegende Client-Funktionalität."""
 
@@ -226,7 +220,7 @@ class TestIssues:
         assert issue.subject == "Neues Issue"
 
     def test_update_issue_with_custom_fields(
-        self, client: RedmineClient, httpx_mock: HTTPXMock
+        self, client: RedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """Issue wird mit Custom Fields aktualisiert."""
         httpx_mock.add_response(status_code=204)
@@ -239,8 +233,7 @@ class TestIssues:
         )
 
         # Request wurde gesendet
-        request = httpx_mock.get_request()
-        assert request is not None
+        request = get_request()
         assert b'"custom_fields"' in request.content
 
     def test_get_issue_with_journals(
@@ -342,7 +335,7 @@ class TestIssues:
         assert issue.journals is None
 
     def test_get_issue_include_journals_sends_param(
-        self, client: RedmineClient, httpx_mock: HTTPXMock
+        self, client: RedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """include_journals sendet den richtigen Query-Parameter."""
         httpx_mock.add_response(
@@ -362,18 +355,16 @@ class TestIssues:
 
         client.get_issue(102, include_journals=True)
 
-        request = httpx_mock.get_request()
-        assert request is not None
+        request = get_request()
         assert "include=journals" in str(request.url)
 
-    def test_add_issue_note(self, client: RedmineClient, httpx_mock: HTTPXMock):
+    def test_add_issue_note(self, client: RedmineClient, httpx_mock: HTTPXMock, get_request):
         """Kommentar wird zu Issue hinzugefügt."""
         httpx_mock.add_response(status_code=204)
 
         client.add_issue_note(123, "Mein Kommentar")
 
-        request = httpx_mock.get_request()
-        assert request is not None
+        request = get_request()
         assert b'"notes"' in request.content
         assert b"Mein Kommentar" in request.content
 
@@ -506,15 +497,14 @@ class TestIncludeParameters:
         return {"issue": base}
 
     def test_include_list_sends_correct_param(
-        self, client: RedmineClient, httpx_mock: HTTPXMock
+        self, client: RedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """Include-Liste sendet korrekten Query-Parameter."""
         httpx_mock.add_response(json=self._issue_response())
 
         client.get_issue(200, include=["journals", "attachments", "relations"])
 
-        request = httpx_mock.get_request()
-        assert request is not None
+        request = get_request()
         url_str = str(request.url)
         assert "include=" in url_str
         assert "journals" in url_str
@@ -536,7 +526,7 @@ class TestIncludeParameters:
             assert "deprecated" in str(w[0].message).lower()
 
     def test_include_journals_merges_with_include(
-        self, client: RedmineClient, httpx_mock: HTTPXMock
+        self, client: RedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """include_journals wird mit include-Liste gemergt ohne Duplikate."""
         httpx_mock.add_response(json=self._issue_response(journals=[]))
@@ -549,7 +539,7 @@ class TestIncludeParameters:
                 include_journals=True,
             )
 
-        request = httpx_mock.get_request()
+        request = get_request()
         url_str = str(request.url)
         # journals sollte nur einmal vorkommen
         assert url_str.count("journals") == 1
@@ -751,7 +741,7 @@ class TestWiki:
         assert page.author_name == "Admin"
 
     def test_get_wiki_page_with_attachments(
-        self, client: RedmineClient, httpx_mock: HTTPXMock
+        self, client: RedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """Wiki-Seite mit Attachments wird korrekt geparst."""
         httpx_mock.add_response(
@@ -781,7 +771,7 @@ class TestWiki:
         assert len(page.attachments) == 1
         assert page.attachments[0].filename == "diagram.png"
 
-        request = httpx_mock.get_request()
+        request = get_request()
         assert "include=attachments" in str(request.url)
 
     def test_get_wiki_page_with_parent(
@@ -805,7 +795,7 @@ class TestWiki:
         assert page.parent_title == "Start"
 
     def test_create_or_update_wiki_page(
-        self, client: RedmineClient, httpx_mock: HTTPXMock
+        self, client: RedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """Wiki-Seite wird erstellt/aktualisiert."""
         httpx_mock.add_response(status_code=204)
@@ -814,20 +804,18 @@ class TestWiki:
             "my-project", "NewPage", "Neuer Inhalt", comments="Erstellt"
         )
 
-        request = httpx_mock.get_request()
-        assert request is not None
+        request = get_request()
         assert b'"text"' in request.content
         assert b"Neuer Inhalt" in request.content
         assert b'"comments"' in request.content
 
-    def test_delete_wiki_page(self, client: RedmineClient, httpx_mock: HTTPXMock):
+    def test_delete_wiki_page(self, client: RedmineClient, httpx_mock: HTTPXMock, get_request):
         """Wiki-Seite wird gelöscht."""
         httpx_mock.add_response(status_code=204)
 
         client.delete_wiki_page("my-project", "OldPage")
 
-        request = httpx_mock.get_request()
-        assert request is not None
+        request = get_request()
         assert request.method == "DELETE"
         assert "/wiki/OldPage.json" in str(request.url)
 
@@ -835,7 +823,7 @@ class TestWiki:
 class TestAttachments:
     """Tests für Attachment-Operationen."""
 
-    def test_upload_file_bytes(self, client: RedmineClient, httpx_mock: HTTPXMock):
+    def test_upload_file_bytes(self, client: RedmineClient, httpx_mock: HTTPXMock, get_request):
         """Datei-Upload mit Bytes gibt Token zurück."""
         httpx_mock.add_response(
             json={"upload": {"token": "abc-123-upload-token"}}
@@ -844,13 +832,12 @@ class TestAttachments:
         token = client.upload_file(b"file content here", filename="test.txt")
 
         assert token == "abc-123-upload-token"
-        request = httpx_mock.get_request()
-        assert request is not None
+        request = get_request()
         assert request.headers["Content-Type"] == "application/octet-stream"
         assert request.content == b"file content here"
 
     def test_upload_file_from_path(
-        self, client: RedmineClient, httpx_mock: HTTPXMock, tmp_path
+        self, client: RedmineClient, httpx_mock: HTTPXMock, get_request, tmp_path
     ):
         """Datei-Upload von Dateipfad."""
         test_file = tmp_path / "document.pdf"
@@ -863,7 +850,7 @@ class TestAttachments:
         token = client.upload_file(test_file)
 
         assert token == "pdf-upload-token"
-        request = httpx_mock.get_request()
+        request = get_request()
         assert request.content == b"PDF content"
         assert "filename=document.pdf" in str(request.url)
 
@@ -914,20 +901,19 @@ class TestAttachments:
         assert data == b"PDF binary data"
 
     def test_delete_attachment(
-        self, client: RedmineClient, httpx_mock: HTTPXMock
+        self, client: RedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """Attachment wird gelöscht."""
         httpx_mock.add_response(status_code=204)
 
         client.delete_attachment(42)
 
-        request = httpx_mock.get_request()
-        assert request is not None
+        request = get_request()
         assert request.method == "DELETE"
         assert "/attachments/42.json" in str(request.url)
 
     def test_create_issue_with_uploads(
-        self, client: RedmineClient, httpx_mock: HTTPXMock
+        self, client: RedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """Issue mit Uploads wird erstellt."""
         httpx_mock.add_response(
@@ -957,12 +943,12 @@ class TestAttachments:
         )
 
         assert issue.id == 999
-        request = httpx_mock.get_request()
+        request = get_request()
         assert b'"uploads"' in request.content
         assert b'"token"' in request.content
 
     def test_update_issue_with_uploads(
-        self, client: RedmineClient, httpx_mock: HTTPXMock
+        self, client: RedmineClient, httpx_mock: HTTPXMock, get_request
     ):
         """Issue wird mit Uploads aktualisiert."""
         httpx_mock.add_response(status_code=204)
@@ -978,5 +964,5 @@ class TestAttachments:
             ],
         )
 
-        request = httpx_mock.get_request()
+        request = get_request()
         assert b'"uploads"' in request.content
