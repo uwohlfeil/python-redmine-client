@@ -65,14 +65,12 @@ class RedmineProject(BaseModel):
     is_public: bool | None = None
     created_on: str | None = None
     updated_on: str | None = None
-    custom_fields: list[RedmineCustomField] | None = None
+    custom_fields: list[RedmineCustomField] = Field(default_factory=list)
 
     model_config = {"populate_by_name": True, "extra": "ignore"}
 
     def get_custom_field(self, name: str) -> str | list[str] | None:
         """Gibt den Wert eines Custom Fields zurück."""
-        if not self.custom_fields:
-            return None
         for cf in self.custom_fields:
             if cf.name == name:
                 return cf.value
@@ -262,7 +260,7 @@ class RedmineIssue(BaseModel):
     spent_hours: float | None = None
     created_on: str | None = None
     updated_on: str | None = None
-    custom_fields: list[RedmineCustomField] | None = None
+    custom_fields: list[RedmineCustomField] = Field(default_factory=list)
     journals: list[RedmineJournal] | None = None
     attachments: list[RedmineAttachment] | None = None
     relations: list[RedmineRelation] | None = None
@@ -282,7 +280,7 @@ class RedmineIssue(BaseModel):
         assigned_to = data.get("assigned_to", {})
 
         # Custom Fields parsen
-        custom_fields = None
+        custom_fields: list[RedmineCustomField] = []
         if "custom_fields" in data:
             custom_fields = [
                 RedmineCustomField(**cf) for cf in data["custom_fields"]
@@ -368,8 +366,6 @@ class RedmineIssue(BaseModel):
 
     def get_custom_field(self, name: str) -> str | list[str] | None:
         """Gibt den Wert eines Custom Fields zurück."""
-        if not self.custom_fields:
-            return None
         for cf in self.custom_fields:
             if cf.name == name:
                 return cf.value
@@ -377,8 +373,6 @@ class RedmineIssue(BaseModel):
 
     def get_custom_field_by_id(self, field_id: int) -> str | list[str] | None:
         """Gibt den Wert eines Custom Fields anhand der ID zurück."""
-        if not self.custom_fields:
-            return None
         for cf in self.custom_fields:
             if cf.id == field_id:
                 return cf.value

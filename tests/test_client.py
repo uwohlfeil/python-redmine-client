@@ -194,6 +194,30 @@ class TestIssues:
         assert issue.get_custom_field_by_id(42) == "2026-KW03-KW04"
         assert issue.get_custom_field("Nonexistent") is None
 
+    def test_get_issue_without_custom_fields(
+        self, client: RedmineClient, httpx_mock: HTTPXMock
+    ):
+        """Issue ohne Custom Fields liefert eine leere Liste, nicht None."""
+        httpx_mock.add_response(
+            json={
+                "issue": {
+                    "id": 457,
+                    "subject": "Issue ohne Custom Fields",
+                    "project": {"id": 1, "name": "Project A"},
+                    "tracker": {"id": 1, "name": "Bug"},
+                    "status": {"id": 1, "name": "New"},
+                    "priority": {"id": 2, "name": "Normal"},
+                    "author": {"id": 1, "name": "Test User"},
+                }
+            }
+        )
+
+        issue = client.get_issue(457)
+
+        assert issue.custom_fields == []
+        assert issue.get_custom_field("Sprint") is None
+        assert issue.get_custom_field_by_id(42) is None
+
     def test_create_issue(self, client: RedmineClient, httpx_mock: HTTPXMock):
         """Issue wird erstellt."""
         httpx_mock.add_response(
