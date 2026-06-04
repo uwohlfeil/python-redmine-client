@@ -4,7 +4,7 @@ Pydantic-Modelle für Redmine API Ressourcen.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -18,8 +18,8 @@ class RedmineUser(BaseModel):
     firstname: str | None = None
     lastname: str | None = None
     mail: str | None = None
-    created_on: str | None = None
-    last_login_on: str | None = None
+    created_on: datetime | None = None
+    last_login_on: datetime | None = None
 
     @property
     def full_name(self) -> str:
@@ -63,8 +63,8 @@ class RedmineProject(BaseModel):
     description: str | None = None
     status: int | None = None
     is_public: bool | None = None
-    created_on: str | None = None
-    updated_on: str | None = None
+    created_on: datetime | None = None
+    updated_on: datetime | None = None
     custom_fields: list[RedmineCustomField] = Field(default_factory=list)
 
     model_config = {"populate_by_name": True, "extra": "ignore"}
@@ -91,8 +91,8 @@ class RedmineTimeEntry(BaseModel):
     hours: float
     comments: str = ""
     spent_on: date
-    created_on: str | None = None
-    updated_on: str | None = None
+    created_on: datetime | None = None
+    updated_on: datetime | None = None
 
     @classmethod
     def from_api_response(cls, data: dict) -> RedmineTimeEntry:
@@ -137,7 +137,7 @@ class RedmineJournal(BaseModel):
     user_id: int | None = None
     user_name: str | None = None
     notes: str | None = None
-    created_on: str | None = None
+    created_on: datetime | None = None
     private_notes: bool = False
     details: list[RedmineJournalDetail] = Field(default_factory=list)
 
@@ -170,7 +170,7 @@ class RedmineAttachment(BaseModel):
     content_url: str | None = None
     author_id: int | None = None
     author_name: str | None = None
-    created_on: str | None = None
+    created_on: datetime | None = None
 
     model_config = {"extra": "ignore"}
 
@@ -210,7 +210,7 @@ class RedmineChangeset(BaseModel):
     user_id: int | None = None
     user_name: str | None = None
     comments: str | None = None
-    committed_on: str | None = None
+    committed_on: datetime | None = None
 
     model_config = {"extra": "ignore"}
 
@@ -258,8 +258,11 @@ class RedmineIssue(BaseModel):
     done_ratio: int = 0
     estimated_hours: float | None = None
     spent_hours: float | None = None
-    created_on: str | None = None
-    updated_on: str | None = None
+    start_date: date | None = None
+    due_date: date | None = None
+    created_on: datetime | None = None
+    updated_on: datetime | None = None
+    closed_on: datetime | None = None
     custom_fields: list[RedmineCustomField] = Field(default_factory=list)
     journals: list[RedmineJournal] | None = None
     attachments: list[RedmineAttachment] | None = None
@@ -352,8 +355,11 @@ class RedmineIssue(BaseModel):
             done_ratio=data.get("done_ratio", 0),
             estimated_hours=data.get("estimated_hours"),
             spent_hours=data.get("spent_hours"),
+            start_date=data.get("start_date"),
+            due_date=data.get("due_date"),
             created_on=data.get("created_on"),
             updated_on=data.get("updated_on"),
+            closed_on=data.get("closed_on"),
             custom_fields=custom_fields,
             journals=journals,
             attachments=attachments,
@@ -388,8 +394,8 @@ class RedmineWikiPage(BaseModel):
     author_id: int | None = None
     author_name: str | None = None
     comments: str | None = None
-    created_on: str | None = None
-    updated_on: str | None = None
+    created_on: datetime | None = None
+    updated_on: datetime | None = None
     parent_title: str | None = None
     attachments: list[RedmineAttachment] | None = None
 
